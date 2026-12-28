@@ -308,7 +308,7 @@
   // 데이터는 구글 Apps Script(아래 주소)가 처리한다. 화면만 여기(Netlify)에 있어 구글 안내 띠가 없다.
   const API = 'https://script.google.com/macros/s/AKfycbzmdoRR6eovuEKXc26m5Iyd8_psNRg4TwJkjrzwJNU05Eb9OjnfYiRmjOnhqWW6elKa/exec';
   // 지역별 값은 build_regions.py가 채운다 {여행지: {show 화면 이름, period 기간, country 국외 이전 국가}}. 서버로는 원래 여행지 이름을 보낸다
-  const PAGE = {"상하이": {"show": "상하이 (1명)", "period": "2027년 4월 ~ 5월", "country": "중국"}, "포르투갈": {"show": "포르투갈 (5명)", "period": "2027년 5월", "country": "포르투갈"}};
+  const PAGE = {"상하이": {"show": "상하이 (5명)", "period": "2027년 4월 ~ 5월", "country": "중국"}, "포르투갈": {"show": "포르투갈 (1명)", "period": "2027년 5월", "country": "포르투갈"}};
   const NAMES = Object.keys(PAGE);
   const summary = r => [PAGE[r.region] ? PAGE[r.region].show : r.region, PAGE[r.region] && PAGE[r.region].period, ATTEND.includes(r.org) && r.org].filter(Boolean).join(' · ');
   const ATTEND = ['참석', '불참'];
