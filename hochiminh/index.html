@@ -6,7 +6,7 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://thebluetour.github.io/hana-2027/hochiminh/">
 <meta property="og:title" content="하나손해보험 · 2027 해외 인센티브 여행 참가 신청 (상하이 / 호치민)">
-<meta property="og:description" content="일정 선택 · 신청 · 여권 등록을 한 번에">
+<meta property="og:description" content="여행지 선택 · 신청 · 여권 등록을 한 번에">
 <meta property="og:image" content="https://thebluetour.github.io/hana-2027/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -147,7 +147,7 @@
   .contact a{flex:1;max-width:200px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:700;
     text-decoration:none;border-radius:10px;padding:12px 10px}
   .contact .tel{background:#fff;color:var(--ink);border:1px solid var(--line)}
-  .contact .kakao{background:#FEE500;color:#191919}
+  .later{margin:12px 0 0;font-size:13.5px;color:var(--sub);line-height:1.6;text-align:center}
   .contact svg{width:18px;height:18px;flex:none}
   .legal{margin:16px 0 0;font-size:12px;color:var(--sub);line-height:1.7}
   .hide{display:none !important}
@@ -155,7 +155,7 @@
 </style>
 </head>
 <body>
-<div class="loading-overlay" id="loader">일정 및 좌석 정보를 불러오는 중입니다…</div>
+<div class="loading-overlay" id="loader">여행지 정보를 불러오는 중입니다…</div>
 <div class="wrap">
   <header>
     <div class="brand-header">
@@ -213,7 +213,7 @@
           <button type="button" class="more" data-for="dPrivacy">보기</button>
         </div>
         <div class="detail" id="dPrivacy"><dl>
-          <dt>수집 항목</dt><dd>성함, 휴대폰 번호, 소속, 하나손해보험 코드번호, 여행지·출발일·인원, 일행 성함</dd>
+          <dt>수집 항목</dt><dd>성함, 휴대폰 번호, 소속, 하나손해보험 코드번호, 여행지·인원, 일행 성함</dd>
           <dt>이용 목적</dt><dd>참가 신청 확인, 참가 대상 확인, 일정 안내 및 행사 운영</dd>
           <dt>보유 기간</dt><dd><span data-cfg="retention"></span> 파기</dd>
           <dt>거부 권리</dt><dd>동의를 거부할 수 있으며, 거부 시 참가 신청이 어렵습니다.</dd>
@@ -235,6 +235,7 @@
     </div>
     <div class="msg" id="m1"></div>
     <button class="btn" id="b1" type="submit">신청하기</button>
+    <p class="later">접수하신 분께는 추후 관련 내용으로 연락드리겠습니다.</p>
     <button class="link" id="goLogin" type="button">이미 신청하셨나요? 신청 확인</button>
   </form>
 
@@ -297,7 +298,6 @@
   <footer>
     <div class="contact">
       <a class="tel" id="tel"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg><span data-cfg="phone"></span></a>
-      <a class="kakao" id="kakao" href="https://pf.kakao.com/_bQeDX/chat" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.5 3 2 6.5 2 10.8c0 2.8 1.9 5.2 4.7 6.6l-1 3.6c-.1.3.3.6.6.4l4.3-2.8c.5.1.9.1 1.4.1 5.5 0 10-3.5 10-7.9S17.5 3 12 3z"/></svg>카카오톡 문의</a>
     </div>
     <img class="foot-logo" src="data:image/png;base64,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" alt="더 블루투어">
     <p class="legal">개인정보 수집: <span data-cfg="collector"></span><br>
@@ -380,7 +380,7 @@
   }
   const codeApply = autoCode('#name', '#phone', '#emp'), codeLogin = autoCode('#lname', '#lphone', '#lemp');
 
-  // 여행지 · 출발일 · 잔여석을 받아 화면을 채운다
+  // 여행지 · 출발일을 받아 화면을 채운다
   (async function init() {
     for (let i = 0; !CFG; i++) {
       try { CFG = await (await fetch(API + '?api=config')).json(); }
@@ -394,7 +394,6 @@
     CFG.thirdCountries = NAMES.map(n => PAGE[n].country).join(' · ');
     $$('[data-cfg]').forEach(el => { el.textContent = CFG[el.dataset.cfg] ?? ''; });
     $('#tel').href = 'tel:' + String(CFG.phone || '').replace(/\D/g, '');
-    $('#kakao').href = 'https://pf.kakao.com/_bQeDX/chat';
     // 지역마다 출발일이 하나뿐이면(예: '출발일 추후 안내') 출발일 단계를 숨기고 번호를 당긴다
     if (CFG.regions.every(r => r.dates.length === 1)) {
       $('#dateSect').classList.add('hide');
@@ -417,14 +416,12 @@
     const r = REGIONS.find(x => x.name === sel.region);
     // 국외 이전 국가는 고른 여행지에 맞춰 보여 준다
     $$('[data-cfg="thirdCountries"]').forEach(e => { e.textContent = r ? PAGE[r.name].country : CFG.thirdCountries; });
-    if (r && r.dates.length === 1 && r.dates[0].left !== 0) sel.date = r.dates[0].label;
+    if (r && r.dates.length === 1) sel.date = r.dates[0].label;
     $('#dateHint').classList.toggle('hide', !!r);
     $('#dates').replaceChildren(...(r ? r.dates : []).map(d => {
       const b = el('button', 'date' + (d.label === sel.date ? ' on' : ''));
       b.type = 'button';
       b.append(el('span', '', d.label));
-      if (d.left != null) b.append(el('small', '', d.left > 0 ? d.left + '석 남음' : '마감'));
-      if (d.left === 0) b.disabled = true;
       b.addEventListener('click', () => { sel.date = d.label; drawRegions(); });
       return b;
     }));
@@ -441,7 +438,7 @@
     if (busy) return;
     const name = $('#name').value.trim(), phone = $('#phone').value.trim();
     if (!sel.region) return msg($('#m1'), '여행지를 골라 주세요.');
-    if (!sel.date) return msg($('#m1'), '신청이 마감되었습니다.');
+    if (!sel.date) return msg($('#m1'), '출발일을 골라 주세요.');
     if (!ATTEND.includes(attend)) return msg($('#m1'), '참석 또는 불참을 선택해 주세요.');
     if (!name || phone.replace(/\D/g, '').length < 10) return msg($('#m1'), '성함과 휴대전화 번호를 입력해 주세요.');
     if (!$('#emp').value.trim()) await run($('#b1'), $('#m1'), codeApply);
