@@ -197,8 +197,8 @@
       <input type="text" id="name" placeholder="홍길동" autocomplete="name">
       <label class="f" for="phone">휴대전화 번호</label>
       <input type="tel" id="phone" class="phone" placeholder="010-0000-0000" inputmode="numeric" autocomplete="tel" maxlength="13">
-      <label class="f" for="emp">사번</label>
-      <input type="text" id="emp" placeholder="사번 입력" inputmode="text">
+      <label class="f" for="emp">하나손해보험 코드번호</label>
+      <input type="text" id="emp" placeholder="성함과 휴대전화 번호를 넣으면 자동 입력" inputmode="text">
     </div>
     <div class="sect">
       <p class="step"><i>4</i>개인정보 동의</p>
@@ -212,7 +212,7 @@
           <button type="button" class="more" data-for="dPrivacy">보기</button>
         </div>
         <div class="detail" id="dPrivacy"><dl>
-          <dt>수집 항목</dt><dd>성함, 휴대폰 번호, 소속, 사번, 여행지·출발일·인원, 일행 성함</dd>
+          <dt>수집 항목</dt><dd>성함, 휴대폰 번호, 소속, 하나손해보험 코드번호, 여행지·출발일·인원, 일행 성함</dd>
           <dt>이용 목적</dt><dd>참가 신청 확인, 참가 대상 확인, 일정 안내 및 행사 운영</dd>
           <dt>보유 기간</dt><dd><span data-cfg="retention"></span> 파기</dd>
           <dt>거부 권리</dt><dd>동의를 거부할 수 있으며, 거부 시 참가 신청이 어렵습니다.</dd>
@@ -240,13 +240,13 @@
   <!-- 2. 신청 확인 -->
   <form class="card hide" id="login" autocomplete="off" novalidate>
     <h2>신청 확인</h2>
-    <p class="desc">신청 때 입력한 성함, 휴대전화 번호, 사번으로 확인합니다.</p>
+    <p class="desc">신청 때 입력한 성함, 휴대전화 번호, 하나손해보험 코드번호로 확인합니다.</p>
     <label class="f" for="lname">성함</label>
     <input type="text" id="lname" placeholder="홍길동" autocomplete="name">
     <label class="f" for="lphone">휴대전화 번호</label>
     <input type="tel" id="lphone" class="phone" placeholder="010-0000-0000" inputmode="numeric" autocomplete="tel" maxlength="13">
-    <label class="f" for="lemp">사번</label>
-    <input type="text" id="lemp" placeholder="사번 입력" inputmode="text">
+    <label class="f" for="lemp">하나손해보험 코드번호</label>
+    <input type="text" id="lemp" placeholder="성함과 휴대전화 번호를 넣으면 자동 입력" inputmode="text">
     <div class="msg" id="mL"></div>
     <button class="btn" id="bL" type="submit">확인</button>
     <button class="link" type="button" data-go="apply">← 처음으로</button>
@@ -351,6 +351,34 @@
       : d.slice(0, 3) + '-' + d.slice(3, d.length - 4) + '-' + d.slice(-4);
   }));
 
+  // 성함과 휴대전화 번호를 넣으면 명단의 코드번호를 채운다. 직접 입력한 값은 건드리지 않는다
+  function autoCode(nameSel, phoneSel, empSel) {
+    const n = $(nameSel), p = $(phoneSel), e = $(empSel), hint = e.placeholder;
+    let last = '', auto = '', timer = 0, job = null;
+    const key = () => {
+      const d = p.value.replace(/\D/g, ''), nm = n.value.replace(/\s/g, '');
+      return nm.length > 1 && d.length >= (d.startsWith('010') ? 11 : 10) ? d + '_' + nm : '';
+    };
+    function look() {
+      clearTimeout(timer);
+      const k = key();
+      if (k === last) return job;
+      last = k; job = null;
+      if (auto && e.value === auto) e.value = '';
+      auto = ''; e.placeholder = hint;
+      if (!k || e.value.trim()) return null;
+      e.placeholder = '코드번호를 찾는 중…';
+      return job = call('findCode', { name: n.value, phone: p.value }).catch(() => null).then(r => {
+        if (k !== last) return;
+        if (r && r.emp && !e.value.trim()) e.value = auto = r.emp;
+        e.placeholder = '코드번호를 직접 입력해 주세요';
+      });
+    }
+    [n, p].forEach(i => { i.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(look, 400); }); i.addEventListener('change', look); });
+    return look;
+  }
+  const codeApply = autoCode('#name', '#phone', '#emp'), codeLogin = autoCode('#lname', '#lphone', '#lemp');
+
   // 여행지 · 출발일 · 잔여석을 받아 화면을 채운다
   (async function init() {
     for (let i = 0; !CFG; i++) {
@@ -415,8 +443,9 @@
     if (!sel.date) return msg($('#m1'), '신청이 마감되었습니다.');
     if (!ATTEND.includes(attend)) return msg($('#m1'), '참석 또는 불참을 선택해 주세요.');
     if (!name || phone.replace(/\D/g, '').length < 10) return msg($('#m1'), '성함과 휴대전화 번호를 입력해 주세요.');
+    if (!$('#emp').value.trim()) await run($('#b1'), $('#m1'), codeApply);
     const emp = $('#emp').value.trim();
-    if (!emp) return msg($('#m1'), '사번을 입력해 주세요.');
+    if (!emp) return msg($('#m1'), '하나손해보험 코드번호를 입력해 주세요.');
     if (!checks.every(c => c.checked)) return msg($('#m1'), '필수 동의 항목에 모두 동의해 주세요.');
     await run($('#b1'), $('#m1'), async () => {
       const r = await call('apply', { region: sel.region, date: sel.date, name, phone, org: attend, emp, party: 1,
@@ -432,9 +461,11 @@
   $('#login').addEventListener('submit', async ev => {
     ev.preventDefault();
     if (busy) return;
-    const name = $('#lname').value.trim(), phone = $('#lphone').value.trim(), emp = $('#lemp').value.trim();
+    const name = $('#lname').value.trim(), phone = $('#lphone').value.trim();
     if (!name || phone.replace(/\D/g, '').length < 10) return msg($('#mL'), '성함과 휴대전화 번호를 입력해 주세요.');
-    if (!emp) return msg($('#mL'), '사번을 입력해 주세요.');
+    if (!$('#lemp').value.trim()) await run($('#bL'), $('#mL'), codeLogin);
+    const emp = $('#lemp').value.trim();
+    if (!emp) return msg($('#mL'), '하나손해보험 코드번호를 입력해 주세요.');
     await run($('#bL'), $('#mL'), async () => {
       const r = await call('verify', name, phone, emp);
       if (!r.ok) return msg($('#mL'), r.msg);
@@ -459,7 +490,7 @@
     const out = notListed();
     $('#hello').textContent = r.name + (out ? '님은 해당 대상자가 아닙니다' : r.org === '불참' ? '님, 불참으로 접수되었습니다' : '님, 참석으로 접수되었습니다');
     $('#summary').classList.toggle('hide', out);
-    msg($('#mHome'), out ? '선택하신 여행지의 대상자 명단에서 확인되지 않습니다. 여행지 · 성함 · 휴대전화 번호 · 사번이 맞는지 확인해 주세요. 맞게 입력하셨다면 아래 연락처로 문의해 주세요.' : '');
+    msg($('#mHome'), out ? '선택하신 여행지의 대상자 명단에서 확인되지 않습니다. 여행지 · 성함 · 휴대전화 번호 · 하나손해보험 코드번호가 맞는지 확인해 주세요. 맞게 입력하셨다면 아래 연락처로 문의해 주세요.' : '');
     const t = r.travelers[0];
     $('#passSect').classList.toggle('hide', !canPass());
     $('#pDesc').textContent = t ? '등록했습니다. 잘못 올렸다면 다시 올리면 새 파일로 바뀝니다.' : '항공권 발권에 필요합니다. 여권 사본을 등록해 주세요.';
