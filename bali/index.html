@@ -198,7 +198,8 @@
       <label class="f" for="phone">휴대전화 번호</label>
       <input type="tel" id="phone" class="phone" placeholder="010-0000-0000" inputmode="numeric" autocomplete="tel" maxlength="13">
       <label class="f" for="emp">하나손해보험 코드번호</label>
-      <input type="text" id="emp" placeholder="성함과 휴대전화 번호를 넣으면 자동 입력" inputmode="text">
+      <input type="text" id="emp" placeholder="성함과 휴대전화 번호를 넣으면 자동 입력" aria-describedby="empNote" inputmode="text">
+      <p class="desc" id="empNote" style="margin-top:8px;color:var(--brand-dark);font-weight:600">코드번호가 맞는지 한 번 더 확인해 주세요.</p>
     </div>
     <div class="sect">
       <p class="step"><i>4</i>개인정보 동의</p>
