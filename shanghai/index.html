@@ -178,6 +178,10 @@
     <div class="sect">
       <p class="step"><i>1</i>여행지</p>
       <div class="regions" id="regions"></div>
+      <div class="hide" id="partyBox" style="margin-top:16px">
+        <p class="pick-hint" id="partyHint" style="margin-bottom:8px"></p>
+        <div class="dates" id="party" role="group" aria-labelledby="partyHint"></div>
+      </div>
     </div>
     <div class="sect">
       <p class="step" id="attendStep"><i>2</i>참석 여부</p>
@@ -309,11 +313,12 @@
   // 데이터는 구글 Apps Script(아래 주소)가 처리한다. 화면만 여기(Netlify)에 있어 구글 안내 띠가 없다.
   const API = 'https://script.google.com/macros/s/AKfycbzmdoRR6eovuEKXc26m5Iyd8_psNRg4TwJkjrzwJNU05Eb9OjnfYiRmjOnhqWW6elKa/exec';
   // 지역별 값은 build_regions.py가 채운다 {여행지: {show 화면 이름, period 기간, country 국외 이전 국가}}. 서버로는 원래 여행지 이름을 보낸다
-  const PAGE = {"상하이": {"show": "상하이 (1명)", "period": "2027년 4월 ~ 5월", "country": "중국"}};
+  const PAGE = {"상하이": {"show": "상하이 (1명)", "max": 1, "period": "2027년 4월 ~ 5월", "country": "중국"}};
   const NAMES = Object.keys(PAGE);
-  const summary = r => [PAGE[r.region] ? PAGE[r.region].show : r.region, PAGE[r.region] && PAGE[r.region].period, ATTEND.includes(r.org) && r.org].filter(Boolean).join(' · ');
+  const summary = r => [r.region, PAGE[r.region] && PAGE[r.region].period, r.party > 1 && '총 ' + r.party + '명', ATTEND.includes(r.org) && r.org].filter(Boolean).join(' · ');
   const ATTEND = ['참석', '불참'];
   let attend = ''; // 서버 '소속' 칸에 저장된다
+  let party = 0; // 본인 포함 인원. 0 = 아직 안 고름(최대 인원으로 본다)
   let CFG = null;
   let me = null, state = null, sel = { region: '', date: '' }, busy = false;
   const $ = s => document.querySelector(s);
@@ -410,13 +415,14 @@
       const b = el('button', 'region' + (r.name === sel.region ? ' on' : ''));
       b.type = 'button';
       b.append(el('b', '', PAGE[r.name].show), el('span', '', PAGE[r.name].period + ' 진행'));
-      b.addEventListener('click', () => { if (sel.region !== r.name) sel = { region: r.name, date: '' }; drawRegions(); });
+      b.addEventListener('click', () => { if (sel.region !== r.name) { sel = { region: r.name, date: '' }; party = 0; } drawRegions(); });
       return b;
     }));
     const r = REGIONS.find(x => x.name === sel.region);
     // 국외 이전 국가는 고른 여행지에 맞춰 보여 준다
     $$('[data-cfg="thirdCountries"]').forEach(e => { e.textContent = r ? PAGE[r.name].country : CFG.thirdCountries; });
     if (r && r.dates.length === 1) sel.date = r.dates[0].label;
+    drawParty();
     $('#dateHint').classList.toggle('hide', !!r);
     $('#dates').replaceChildren(...(r ? r.dates : []).map(d => {
       const b = el('button', 'date' + (d.label === sel.date ? ' on' : ''));
@@ -427,8 +433,25 @@
     }));
   }
 
+  // 상하이로 바꿔 신청하면 일행과 함께 갈 수 있다. 여행지마다 정해진 인원까지 고른다
+  function maxParty() { return (PAGE[sel.region] && PAGE[sel.region].max) || 1; }
+  function curParty() { return attend === '불참' ? 1 : Math.min(party || maxParty(), maxParty()); }
+  function drawParty() {
+    const max = maxParty();
+    $('#partyBox').classList.toggle('hide', max < 2 || attend === '불참');
+    $('#partyHint').textContent = '함께 갈 인원을 골라 주세요. 본인 포함 ' + max + '명까지 가능합니다.';
+    $('#party').replaceChildren(...Array.from({ length: max }, (_, i) => {
+      const n = i + 1, on = n === curParty(), b = el('button', 'date' + (on ? ' on' : ''));
+      b.type = 'button'; b.setAttribute('aria-pressed', String(on));
+      b.append(el('span', '', n === 1 ? '본인만' : '총 ' + n + '명'));
+      b.addEventListener('click', () => { party = n; drawParty(); });
+      return b;
+    }));
+  }
+
   function setAttend(v) {
     attend = v;
+    drawParty();
     $$('.att').forEach(b => { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', String(b.dataset.v === v)); });
   }
   $$('.att').forEach(b => b.addEventListener('click', () => { setAttend(b.dataset.v); msg($('#m1')); }));
@@ -446,7 +469,7 @@
     if (!emp) return msg($('#m1'), '하나손해보험 코드번호를 입력해 주세요.');
     if (!checks.every(c => c.checked)) return msg($('#m1'), '필수 동의 항목에 모두 동의해 주세요.');
     await run($('#b1'), $('#m1'), async () => {
-      const r = await call('apply', { region: sel.region, date: sel.date, name, phone, org: attend, emp, party: 1,
+      const r = await call('apply', { region: sel.region, date: sel.date, name, phone, org: attend, emp, party: curParty(),
         consents: { privacy: $('#cPrivacy').checked, unique: $('#cUnique').checked } });
       if (!r.ok) return msg($('#m1'), r.msg);
       me = { name, phone };
@@ -483,27 +506,38 @@
   function notListed() { return String(state.attend || '').startsWith('참가자 아님'); }
   function canPass() { return !notListed() && state.org !== '불참'; }
 
+  // 신청자를 맨 앞에, 일행을 그 아래에. 아직 여권이 없는 일행은 이름이 비어 있다
+  function crew(r) {
+    const self = r.travelers.find(t => t.name === r.name), others = r.travelers.filter(t => t !== self);
+    return Array.from({ length: Math.max(r.party, others.length + 1) }, (_, i) => {
+      const t = i ? others[i - 1] : self;
+      return { name: t ? t.name : i ? '' : r.name, t };
+    });
+  }
+
   function enter(r) {
     state = r;
     const out = notListed();
     $('#hello').textContent = r.name + (out ? '님은 해당 대상자가 아닙니다' : r.org === '불참' ? '님, 불참으로 접수되었습니다' : '님, 참석으로 접수되었습니다');
     $('#summary').classList.toggle('hide', out);
     msg($('#mHome'), out ? '선택하신 여행지의 대상자 명단에서 확인되지 않습니다. 여행지 · 성함 · 휴대전화 번호 · 하나손해보험 코드번호가 맞는지 확인해 주세요. 맞게 입력하셨다면 아래 연락처로 문의해 주세요.' : '');
-    const t = r.travelers[0];
     $('#passSect').classList.toggle('hide', !canPass());
-    $('#pDesc').textContent = t ? '등록했습니다. 잘못 올렸다면 다시 올리면 새 파일로 바뀝니다.' : '항공권 발권에 필요합니다. 여권 사본을 등록해 주세요.';
-    const row = el('div', 'who'), l = el('div');
-    l.append(el('b', '', t ? t.name : r.name)); if (t && t.at) l.append(el('small', '', t.at + ' 등록'));
-    row.append(l, el('span', 'chip ' + (t ? 'yes' : 'no'), t ? '등록 완료' : '미등록'));
-    $('#whoList').replaceChildren(row);
-    $('#goPassport').textContent = t ? '다시 올리기' : '여권 등록하기';
-    $('#goPassport').className = 'btn' + (t ? ' line' : '');
+    const people = crew(r), done = people.every(p => p.t);
+    $('#pDesc').textContent = done ? '등록했습니다. 잘못 올렸다면 다시 올리면 새 파일로 바뀝니다.' : '항공권 발권에 필요합니다. ' + (r.party > 1 ? '함께 가시는 분까지 모두 ' : '') + '여권 사본을 등록해 주세요. 나중에 등록해도 됩니다.';
+    $('#whoList').replaceChildren(...people.map((p, i) => {
+      const row = el('div', 'who'), l = el('div');
+      l.append(el('b', '', p.name || '일행 ' + i)); if (p.t && p.t.at) l.append(el('small', '', p.t.at + ' 등록'));
+      row.append(l, el('span', 'chip ' + (p.t ? 'yes' : 'no'), p.t ? '등록 완료' : '미등록'));
+      return row;
+    }));
+    $('#goPassport').textContent = done ? '다시 올리기' : '여권 등록하기';
+    $('#goPassport').className = 'btn' + (done ? ' line' : '');
     $('#pSummary').textContent = $('#summary').textContent = summary(r);
     renderInfo(r.info || []);
   }
   $('#goPassport').addEventListener('click', openPassport);
   $('#goChange').addEventListener('click', () => {
-    sel = { region: state.region, date: state.date }; drawRegions();
+    sel = { region: state.region, date: state.date }; party = state.org === '불참' ? 0 : state.party; drawRegions();
     $('#name').value = me.name; $('#phone').value = me.phone;
     setAttend(ATTEND.includes(state.org) ? state.org : ''); $('#emp').value = state.emp || '';
     msg($('#m1')); show('apply');
@@ -537,10 +571,7 @@
 
   function openPassport() {
     msg($('#mHome')); msg($('#m2'));
-    const names = state.travelers.map(t => t.name);
-    if (!names.includes(state.name)) names.unshift(state.name);
-    travs = Array.from({ length: state.party }, (_, i) => ({ name: names[i] || '', file: null,
-      done: state.travelers.some(t => t.name === names[i]) }));
+    travs = crew(state).map(p => ({ name: p.name, file: null, done: !!p.t }));
     drawTravs();
     show('passport');
     refresh();
@@ -634,8 +665,9 @@
   $('#passport').addEventListener('submit', async ev => {
     ev.preventDefault();
     if (busy || $('#b2').disabled) return;
+    if (travs.some(t => t.file && !t.name)) return msg($('#m2'), '여권을 올린 일행의 성함을 입력해 주세요.');
     const todo = travs.filter(t => t.file && t.name);
-    const names = travs.map(t => t.name.replace(/\s/g, '')).filter(Boolean);
+    const names = travs.map(t => t.name.replace(/\s/g, '').toUpperCase()).filter(Boolean);
     if (new Set(names).size !== names.length) return msg($('#m2'), '같은 성함이 두 번 있습니다. 성함을 확인해 주세요.');
     busy = true; refresh(); msg($('#m2'));
     let r = null, n = 0;
