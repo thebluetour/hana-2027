@@ -6,7 +6,7 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://thebluetour.github.io/hana-2027/shanghai/">
 <meta property="og:title" content="하나손해보험 · 2027 해외 인센티브 여행 참가 신청 (상하이)">
-<meta property="og:description" content="여행지 선택 · 신청 · 여권 등록을 한 번에">
+<meta property="og:description" content="여행지 선택과 참석 여부 신청">
 <meta property="og:image" content="https://thebluetour.github.io/hana-2027/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -210,7 +210,7 @@
       <div class="agree">
         <div class="row">
           <input type="checkbox" id="cAll"><label class="t" for="cAll"><b>아래 내용에 모두 동의합니다</b>
-            <small>참석하시는 분은 신청 후 여권 사본을 등록합니다.</small></label>
+            <small>여권 사본은 추후 별도 안내에 따라 등록합니다.</small></label>
         </div>
         <div class="row">
           <input type="checkbox" class="c" id="cPrivacy"><label class="t" for="cPrivacy"><span class="req">[필수]</span>개인정보 수집·이용 동의</label>
@@ -504,7 +504,9 @@
 
   // 서버가 참가자_명단 엑셀과 대조해 준 값: 참석 | 불참 | 참가자 아님 · ○○ 선택
   function notListed() { return String(state.attend || '').startsWith('참가자 아님'); }
-  function canPass() { return !notListed() && state.org !== '불참'; }
+  // 여권 등록 화면 열림/닫힘. 지금은 신청만 받는다 (2026-12-30 사용자 결정) — 다시 받을 때 true
+  const PASS_OPEN = false;
+  function canPass() { return PASS_OPEN && !notListed() && state.org !== '불참'; }
 
   // 신청자를 맨 앞에, 일행을 그 아래에. 아직 여권이 없는 일행은 이름이 비어 있다
   function crew(r) {
