@@ -176,12 +176,14 @@
   <!-- 1. 신청 -->
   <form class="card" id="apply" autocomplete="off" novalidate>
     <div class="sect">
-      <p class="step"><i>1</i>여행지</p>
-      <div class="regions" id="regions"></div>
-      <div class="hide" id="partyBox" style="margin-top:16px">
-        <p class="pick-hint" id="partyHint" style="margin-bottom:8px"></p>
-        <div class="dates" id="party" role="group" aria-labelledby="partyHint"></div>
-      </div>
+      <p class="step"><i>1</i>신청자 정보</p>
+      <label class="f" for="name">성함</label>
+      <input type="text" id="name" placeholder="홍길동" autocomplete="name">
+      <label class="f" for="phone">휴대전화 번호</label>
+      <input type="tel" id="phone" class="phone" placeholder="010-0000-0000" inputmode="numeric" autocomplete="tel" maxlength="13">
+      <label class="f" for="emp">하나손해보험 코드번호</label>
+      <input type="text" id="emp" placeholder="성함과 휴대전화 번호를 넣으면 자동 입력" aria-describedby="empNote" inputmode="text">
+      <p class="desc" id="empNote" style="margin-top:8px;color:var(--brand-dark);font-weight:600">코드번호가 맞는지 한 번 더 확인해 주세요.</p>
     </div>
     <div class="sect">
       <p class="step" id="attendStep"><i>2</i>참석 여부</p>
@@ -191,20 +193,18 @@
       </div>
       <p class="desc" style="margin-top:10px;color:var(--brand-dark);font-weight:600" id="attNote">신청 후에도 참석 · 불참과 여행지를 바꿀 수 있습니다. 변경은 2027년 1월 3일까지만 가능합니다.</p>
     </div>
-    <div class="sect" id="dateSect">
-      <p class="step"><i>2</i>출발일</p>
+    <div class="sect hide" id="regionSect">
+      <p class="step"><i>3</i>여행지</p>
+      <div class="regions" id="regions"></div>
+      <div class="hide" id="partyBox" style="margin-top:16px">
+        <p class="pick-hint" id="partyHint" style="margin-bottom:8px"></p>
+        <div class="dates" id="party" role="group" aria-labelledby="partyHint"></div>
+      </div>
+    </div>
+    <div class="sect hide" id="dateSect">
+      <p class="step"><i>4</i>출발일</p>
       <p class="pick-hint" id="dateHint">여행지를 먼저 골라 주세요.</p>
       <div class="dates" id="dates"></div>
-    </div>
-    <div class="sect">
-      <p class="step"><i>3</i>신청자 정보</p>
-      <label class="f" for="name">성함</label>
-      <input type="text" id="name" placeholder="홍길동" autocomplete="name">
-      <label class="f" for="phone">휴대전화 번호</label>
-      <input type="tel" id="phone" class="phone" placeholder="010-0000-0000" inputmode="numeric" autocomplete="tel" maxlength="13">
-      <label class="f" for="emp">하나손해보험 코드번호</label>
-      <input type="text" id="emp" placeholder="성함과 휴대전화 번호를 넣으면 자동 입력" aria-describedby="empNote" inputmode="text">
-      <p class="desc" id="empNote" style="margin-top:8px;color:var(--brand-dark);font-weight:600">코드번호가 맞는지 한 번 더 확인해 주세요.</p>
     </div>
     <div class="sect">
       <p class="step"><i>4</i>개인정보 동의</p>
@@ -317,7 +317,7 @@
   // 지역별 값은 build_regions.py가 채운다 {여행지: {show 화면 이름, period 기간, country 국외 이전 국가}}. 서버로는 원래 여행지 이름을 보낸다
   const PAGE = {"상하이": {"show": "상하이 (5명)", "max": 5, "period": "2027년 4월 ~ 5월", "country": "중국"}, "포르투갈": {"show": "포르투갈 (1명)", "max": 1, "period": "2027년 5월", "country": "포르투갈"}};
   const NAMES = Object.keys(PAGE);
-  const summary = r => [r.region, PAGE[r.region] && PAGE[r.region].period, r.party > 1 && '총 ' + r.party + '명', ATTEND.includes(r.org) && r.org].filter(Boolean).join(' · ');
+  const summary = r => r.org === '불참' ? '' : [r.region, PAGE[r.region] && PAGE[r.region].period, r.party > 1 && '총 ' + r.party + '명', ATTEND.includes(r.org) && r.org].filter(Boolean).join(' · ');
   const ATTEND = ['참석', '불참'];
   let attend = ''; // 서버 '소속' 칸에 저장된다
   let party = 0; // 본인 포함 인원. 0 = 아직 안 고름(최대 인원으로 본다)
@@ -401,14 +401,9 @@
     CFG.thirdCountries = NAMES.map(n => PAGE[n].country).join(' · ');
     $$('[data-cfg]').forEach(el => { el.textContent = CFG[el.dataset.cfg] ?? ''; });
     $('#tel').href = 'tel:' + String(CFG.phone || '').replace(/\D/g, '');
-    // 지역마다 출발일이 하나뿐이면(예: '출발일 추후 안내') 출발일 단계를 숨기고 번호를 당긴다
-    if (CFG.regions.every(r => r.dates.length === 1)) {
-      $('#dateSect').classList.add('hide');
-      $$('#apply .step i').filter(i => !i.closest('.hide')).forEach((i, n) => { i.textContent = n + 1; });
-    }
     if (CFG.regions.length === 1) $('#attNote').textContent = '신청 후에도 참석 · 불참을 바꿀 수 있습니다. 변경은 2027년 1월 3일까지만 가능합니다.';
     if (CFG.regions.length === 1) sel.region = CFG.regions[0].name;
-    drawRegions();
+    drawRegions(); drawSteps();
     $('#loader').classList.add('hide');
   })();
 
@@ -452,9 +447,16 @@
     }));
   }
 
+  // 여행지는 참석을 골랐을 때만 보인다. 출발일이 하나뿐이면(예: '출발일 추후 안내') 출발일 단계도 숨긴다. 번호는 보이는 단계만 센다
+  function drawSteps() {
+    const go = attend === '참석';
+    $('#regionSect').classList.toggle('hide', !go);
+    $('#dateSect').classList.toggle('hide', !go || CFG.regions.every(r => r.dates.length === 1));
+    $$('#apply .step i').filter(i => !i.closest('.hide')).forEach((i, n) => { i.textContent = n + 1; });
+  }
   function setAttend(v) {
     attend = v;
-    drawParty();
+    drawParty(); drawSteps();
     $$('.att').forEach(b => { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', String(b.dataset.v === v)); });
   }
   $$('.att').forEach(b => b.addEventListener('click', () => { setAttend(b.dataset.v); msg($('#m1')); }));
@@ -463,16 +465,18 @@
     ev.preventDefault();
     if (busy) return;
     const name = $('#name').value.trim(), phone = $('#phone').value.trim();
-    if (!sel.region) return msg($('#m1'), '여행지를 골라 주세요.');
-    if (!sel.date) return msg($('#m1'), '출발일을 골라 주세요.');
-    if (!ATTEND.includes(attend)) return msg($('#m1'), '참석 또는 불참을 선택해 주세요.');
     if (!name || phone.replace(/\D/g, '').length < 10) return msg($('#m1'), '성함과 휴대전화 번호를 입력해 주세요.');
     if (!$('#emp').value.trim()) await run($('#b1'), $('#m1'), codeApply);
     const emp = $('#emp').value.trim();
     if (!emp) return msg($('#m1'), '하나손해보험 코드번호를 입력해 주세요.');
+    if (!ATTEND.includes(attend)) return msg($('#m1'), '참석 또는 불참을 선택해 주세요.');
+    // 불참은 여행지를 묻지 않는다. 서버 형식을 맞추려고 상하이를 보내면 서버가 명단의 여행지로 바꿔 적는다
+    const to = attend === '불참' ? { region: NAMES[0], date: CFG.regions[0].dates[0].label } : sel;
+    if (!to.region) return msg($('#m1'), '여행지를 골라 주세요.');
+    if (!to.date) return msg($('#m1'), '출발일을 골라 주세요.');
     if (!checks.every(c => c.checked)) return msg($('#m1'), '필수 동의 항목에 모두 동의해 주세요.');
     await run($('#b1'), $('#m1'), async () => {
-      const r = await call('apply', { region: sel.region, date: sel.date, name, phone, org: attend, emp, party: curParty(),
+      const r = await call('apply', { region: to.region, date: to.date, name, phone, org: attend, emp, party: curParty(),
         consents: { privacy: $('#cPrivacy').checked, unique: $('#cUnique').checked } });
       if (!r.ok) return msg($('#m1'), r.msg);
       me = { name, phone };
@@ -524,7 +528,7 @@
     state = r;
     const out = notListed();
     $('#hello').textContent = r.name + (out ? '님은 해당 대상자가 아닙니다' : r.org === '불참' ? '님, 불참으로 접수되었습니다' : '님, 참석으로 접수되었습니다');
-    $('#summary').classList.toggle('hide', out);
+    $('#summary').classList.toggle('hide', out || r.org === '불참');
     msg($('#mHome'), out ? '선택하신 여행지의 대상자 명단에서 확인되지 않습니다. 여행지 · 성함 · 휴대전화 번호 · 하나손해보험 코드번호가 맞는지 확인해 주세요. 맞게 입력하셨다면 아래 연락처로 문의해 주세요.' : '');
     $('#passSect').classList.toggle('hide', !canPass());
     const people = crew(r), done = people.every(p => p.t);
@@ -548,7 +552,8 @@
   }
   $('#goPassport').addEventListener('click', openPassport);
   $('#goChange').addEventListener('click', () => {
-    sel = { region: state.region, date: state.date }; party = state.org === '불참' ? 0 : state.party; drawRegions();
+    // 불참이었던 분은 여행지를 고른 적이 없으므로 새로 고르게 한다
+    sel = state.org === '불참' ? { region: NAMES.length === 1 ? NAMES[0] : '', date: '' } : { region: state.region, date: state.date }; party = state.org === '불참' ? 0 : state.party; drawRegions();
     $('#name').value = me.name; $('#phone').value = me.phone;
     setAttend(ATTEND.includes(state.org) ? state.org : ''); $('#emp').value = state.emp || '';
     msg($('#m1')); show('apply');
